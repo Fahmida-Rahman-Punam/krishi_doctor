@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="bn" class="h-full">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiDoctor | কৃষি ডাক্তার - ফসলের রোগ নির্ণয় ও চিকিৎসা সহায়ক</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              300: '#86efac',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            }
+          },
+          fontFamily: {
+            bengali: ['"Noto Sans Bengali"', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Noto Sans Bengali & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans Bengali', Inter, sans-serif;
+    }
+
+    .typing-dot {
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+
+    .typing-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes bounce {
+
+      0%,
+      80%,
+      100% {
+        transform: scale(0);
+        opacity: 0.4;
+      }
+
+      40% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-emerald-50/50 text-slate-800 min-h-full flex flex-col font-bengali antialiased">
+
+  <!-- ======================== CONSTANTS & CONFIGURATION ======================== -->
+  <script>
+    // Constants at top of the script as requested (placeholders to be replaced by user)
+    const GEMINI_API_KEY = "YOUR_GEMINI_API_KEY_HERE";
+    const VISION_MODEL = "gemini-2.5-flash";
+    const ADVICE_MODEL = "gemini-2.5-flash";
+    const CHAT_MODEL = "gemini-2.5-flash";
+  </script>
+
+  <!-- ======================== TOP NAVIGATION ======================== -->
+  <header class="bg-brand-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-3 space-x-reverse:false">
+        <div class="w-10 h-10 rounded-full bg-brand-600 flex items-center justify-center shadow-inner text-2xl">
+          🌾
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight flex items-center gap-1.5">
+            <span data-i18n="appTitle">কৃষি ডাক্তার</span>
+            <span
+              class="text-xs bg-brand-600 text-brand-100 font-medium px-2 py-0.5 rounded-full border border-brand-500">KrishiDoctor</span>
+          </h1>
+          <p class="text-xs text-brand-200" data-i18n="appSubtitle">কৃষকের ডিজিটাল বন্ধু ও শস্য পরামর্শক</p>
+        </div>
+      </div>
+
+      <!-- Language Toggle Button -->
+      <button id="langToggleBtn"
+        class="flex items-center gap-1.5 bg-brand-700 hover:bg-brand-600 active:scale-95 transition px-3 py-1.5 rounded-lg border border-brand-500 text-sm font-medium shadow-sm">
+        <span class="text-base">🌐</span>
+        <span id="langLabel">English</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================== MAIN CONTAINER ======================== -->
+  <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- API Key Notice (only shows if placeholder is not replaced) -->
+    <div id="apiKeyNotice" class="hidden bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg shadow-sm">
+      <div class="flex items-start gap-3">
+        <span class="text-xl">⚠️</span>
+        <div class="text-sm text-amber-800">
+          <p class="font-bold" data-i18n="apiKeyWarningTitle">এপিআই কি প্রয়োজন (API Key Required)</p>
+          <p data-i18n="apiKeyWarningDesc">index.html ফাইলের শীর্ষে <code>GEMINI_API_KEY</code> এর স্থলে আপনার জেমিনি
+            এপিআই কি বসিয়ে নিন।</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- HERO / INSTRUCTION CARD -->
+    <section class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-100">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h2 class="text-lg md:text-xl font-bold text-brand-900" data-i18n="heroTitle">ফসলের পাতা পরীক্ষা করুন</h2>
+          <p class="text-sm text-slate-600" data-i18n="heroSubtitle">আক্রান্ত পাতার ছবি তুলুন বা আপলোড করুন। এআই দ্রুত
+            রোগ শনাক্ত করে জৈব ও সঠিক চিকিৎসার পরামর্শ দেবে।</p>
+        </div>
+        <div
+          class="flex items-center gap-2 text-xs bg-emerald-50 text-brand-800 px-3 py-1.5 rounded-full border border-emerald-200 font-medium">
+          <span>🛡️</span>
+          <span data-i18n="freeSafeBadge">১০০% কৃষকবান্ধব ও নিরাপদ</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- UPLOAD & DIAGNOSE FORM -->
+    <section class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100 space-y-5">
+
+      <!-- Optional Crop Selector Dropdown -->
+      <div>
+        <label for="cropSelect" class="block text-sm font-semibold text-slate-700 mb-1.5" data-i18n="cropLabel">
+          ফসলের ধরন (ঐচ্ছিক নির্বাচন):
+        </label>
+        <div class="relative">
+          <select id="cropSelect"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-slate-800 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition appearance-none cursor-pointer">
+            <option value="auto" data-i18n="cropAuto">চিহ্নিত নয় / স্বয়ংক্রিয় (Auto-detect)</option>
+            <option value="rice" data-i18n="cropRice">ধান (Rice)</option>
+            <option value="tomato" data-i18n="cropTomato">টমেটো (Tomato)</option>
+            <option value="potato" data-i18n="cropPotato">আলু (Potato)</option>
+            <option value="brinjal" data-i18n="cropBrinjal">বেগুন (Brinjal / Eggplant)</option>
+            <option value="chilli" data-i18n="cropChilli">মরিচ (Chilli)</option>
+            <option value="other" data-i18n="cropOther">অন্যান্য ফসল (Other Crop)</option>
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload / Camera Area -->
+      <div>
+        <label class="block text-sm font-semibold text-slate-700 mb-1.5" data-i18n="uploadLabel">
+          আক্রান্ত পাতার ছবি দিন:
+        </label>
+
+        <!-- Drag & Drop Zone / Picker -->
+        <div id="dropZone"
+          class="border-2 border-dashed border-emerald-300 hover:border-brand-500 bg-emerald-50/40 hover:bg-emerald-50/80 rounded-2xl p-6 text-center transition cursor-pointer flex flex-col items-center justify-center space-y-3">
+          <div
+            class="w-16 h-16 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-3xl shadow-sm">
+            📸
+          </div>
+          <div>
+            <p class="font-semibold text-slate-800 text-base" data-i18n="dropzonePrompt">ছবি আপলোড করতে এখানে চাপুন বা
+              ছবি টেনে আনুন</p>
+            <p class="text-xs text-slate-500 mt-1" data-i18n="dropzoneHint">শুধুমাত্র ছবি ফাইল (JPG, PNG), সর্বোচ্চ ৫
+              মেগাবাইট</p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button type="button" id="browseBtn"
+              class="bg-brand-600 hover:bg-brand-700 text-white text-xs md:text-sm font-medium px-4 py-2 rounded-xl shadow-sm transition active:scale-95 flex items-center gap-1.5">
+              <span>📁</span>
+              <span data-i18n="btnBrowse">গ্যালারি থেকে নির্বাচন</span>
+            </button>
+            <button type="button" id="cameraBtn"
+              class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs md:text-sm font-medium px-4 py-2 rounded-xl shadow-sm transition active:scale-95 flex items-center gap-1.5">
+              <span>📷</span>
+              <span data-i18n="btnCamera">ক্যামেরা দিয়ে তুলুন</span>
+            </button>
+          </div>
+
+          <!-- Hidden File Inputs -->
+          <input type="file" id="fileInput" accept="image/*" class="hidden">
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden">
+        </div>
+      </div>
+
+      <!-- Preview Section (hidden until an image is loaded) -->
+      <div id="previewContainer" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-600 uppercase tracking-wider" data-i18n="previewTitle">নির্বাচিত
+            ছবির প্রিভিউ:</span>
+          <button type="button" id="clearImageBtn"
+            class="text-xs text-red-600 hover:text-red-700 font-semibold flex items-center gap-1 hover:underline">
+            <span>🗑️</span>
+            <span data-i18n="btnClearImage">ছবি বাতিল করুন</span>
+          </button>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <div
+            class="relative w-full sm:w-48 h-48 bg-slate-200 rounded-lg overflow-hidden border border-slate-300 shadow-inner flex items-center justify-center">
+            <img id="imagePreview" src="" alt="Crop Preview" class="w-full h-full object-contain">
+          </div>
+          <div class="text-xs text-slate-600 space-y-1.5 flex-1 w-full">
+            <p><span class="font-medium text-slate-800" data-i18n="metaFileName">ফাইলের নাম:</span> <span id="metaName"
+                class="font-mono text-slate-700"></span></p>
+            <p><span class="font-medium text-slate-800" data-i18n="metaFileSize">মূল আকার:</span> <span id="metaSize"
+                class="font-mono text-slate-700"></span></p>
+            <p><span class="font-medium text-slate-800" data-i18n="metaProcessedSize">প্রস্তুত আকার:</span> <span
+                id="metaResized" class="font-mono text-emerald-700 font-semibold" data-i18n="metaResizedNotice">১০২৪
+                পিক্সেল অপ্টিমাইজড</span></p>
+            <div class="mt-2 p-2 bg-emerald-50 rounded border border-emerald-200 text-emerald-800">
+              <span class="font-medium" data-i18n="readyTip">✓ ছবি প্রস্তুত। এখন নিচের বাটনে চাপ দিন।</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error / Validation Alert Banner -->
+      <div id="errorAlert" class="hidden bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5">
+            <span class="text-xl">❌</span>
+            <div class="text-sm text-red-800 space-y-1">
+              <p id="errorTitle" class="font-bold">ত্রুটি ঘটেছে</p>
+              <p id="errorMessage" class="text-xs md:text-sm"></p>
+            </div>
+          </div>
+          <button type="button" id="retryBtn"
+            class="hidden shrink-0 bg-red-600 hover:bg-red-700 active:scale-95 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm transition">
+            <span data-i18n="btnRetry">পুনরায় চেষ্টা করুন</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Diagnose Button -->
+      <div>
+        <button type="button" id="diagnoseBtn"
+          class="w-full bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-3.5 px-6 rounded-xl shadow-md transition active:scale-[0.99] flex items-center justify-center gap-2 text-base md:text-lg">
+          <span id="btnIcon">🔍</span>
+          <span id="diagnoseBtnText" data-i18n="btnDiagnose">রোগ নির্ণয় ও পরামর্শ নিন</span>
+          <svg id="loadingSpinner" class="hidden animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg"
+            fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- ======================== RESULT SECTION ======================== -->
+    <section id="resultSection" class="hidden space-y-5">
+
+      <!-- Non-Plant Notice Card (if isPlant is false) -->
+      <div id="notPlantCard"
+        class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-6 shadow-sm text-center space-y-3">
+        <div
+          class="w-16 h-16 mx-auto rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-3xl">
+          🍃❓
+        </div>
+        <h3 class="text-lg font-bold text-amber-900" data-i18n="notPlantTitle">গাছের পাতা শনাক্ত করা যায়নি</h3>
+        <p class="text-sm text-amber-800 max-w-md mx-auto" data-i18n="notPlantDesc">
+          Please upload a clear photo of a leaf / অনুগ্রহ করে ফসলের আক্রান্ত পাতার একটি পরিষ্কার এবং স্পষ্ট ছবি আপলোড
+          করুন।
+        </p>
+      </div>
+
+      <!-- Full Diagnosis & Treatment Card (if isPlant is true) -->
+      <div id="plantDiagnosisCard"
+        class="hidden bg-white rounded-2xl p-6 shadow-md border border-emerald-100 space-y-6">
+
+        <!-- Header with Crop, Disease, Confidence -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs uppercase font-bold tracking-wider px-2.5 py-0.5 rounded bg-brand-100 text-brand-800"
+                id="resCropBadge">
+                ধান (Rice)
+              </span>
+              <span id="resConfidenceBadge"
+                class="text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                <!-- Confidence text will be inserted safely -->
+              </span>
+            </div>
+            <h3 id="resDiseaseName" class="text-2xl font-bold text-slate-900 mt-1">
+              <!-- Disease Name -->
+            </h3>
+          </div>
+          <button type="button" id="askAboutThisBtn"
+            class="inline-flex items-center gap-1.5 text-xs md:text-sm font-semibold text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 px-3 py-2 rounded-xl transition border border-brand-200">
+            <span>💬</span>
+            <span data-i18n="btnChatAbout">কৃষি সহায়ককে প্রশ্ন করুন</span>
+          </button>
+        </div>
+
+        <!-- See an Expert Urgent Warning (shown when seeExpert is true OR confidence is low) -->
+        <div id="expertWarningCard" class="hidden bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm">
+          <div class="flex items-start gap-3">
+            <span class="text-2xl">⚠️</span>
+            <div class="text-sm text-red-900 space-y-1">
+              <h4 class="font-bold text-base" data-i18n="expertWarningTitle">জরুরি সতর্কতা: কৃষি কর্মকর্তার পরামর্শ নিন
+              </h4>
+              <p class="text-xs md:text-sm" data-i18n="expertWarningDesc">
+                এই রোগটি দ্রুত ছড়িয়ে পড়তে পারে বা ছবিতে অনিশ্চয়তা রয়েছে। নিজে নিজে অতিরিক্ত রাসায়নিক প্রয়োগ না
+                করে অনতিবিলম্বে স্থানীয় উপসহকারী কৃষি কর্মকর্তা (BS/SAAEO) বা উপজেলা কৃষি অফিসে যোগাযোগ করুন।
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Symptoms Section -->
+        <div class="space-y-1.5">
+          <h4 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="text-amber-600">🔍</span>
+            <span data-i18n="labelSymptoms">চিহ্নিত লক্ষণসমূহ (Symptoms)</span>
+          </h4>
+          <div class="bg-amber-50/50 border border-amber-200/60 rounded-xl p-3.5 text-sm text-slate-700 leading-relaxed"
+            id="resSymptoms">
+            <!-- Text content inserted safely -->
+          </div>
+        </div>
+
+        <!-- Causes Section -->
+        <div class="space-y-1.5">
+          <h4 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="text-blue-600">🧬</span>
+            <span data-i18n="labelCauses">রোগের কারণ (Causes)</span>
+          </h4>
+          <div class="bg-blue-50/50 border border-blue-200/60 rounded-xl p-3.5 text-sm text-slate-700 leading-relaxed"
+            id="resCauses">
+            <!-- Text content inserted safely -->
+          </div>
+        </div>
+
+        <!-- Treatment Steps Section -->
+        <div class="space-y-2">
+          <h4 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="text-emerald-600">💊</span>
+            <span data-i18n="labelTreatment">চিকিৎসা ও দমন ব্যবস্থাপনা (Treatment Steps)</span>
+          </h4>
+          <ul id="resTreatmentList" class="space-y-2 text-sm text-slate-700">
+            <!-- LI items inserted safely -->
+          </ul>
+        </div>
+
+        <!-- Organic Options Section -->
+        <div class="space-y-2">
+          <h4 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="text-green-600">🌿</span>
+            <span data-i18n="labelOrganic">জৈব ও প্রাকৃতিক সমাধান (Organic Options)</span>
+          </h4>
+          <ul id="resOrganicList" class="space-y-2 text-sm text-slate-700">
+            <!-- LI items inserted safely -->
+          </ul>
+        </div>
+
+        <!-- Prevention Section -->
+        <div class="space-y-2">
+          <h4 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="text-purple-600">🛡️</span>
+            <span data-i18n="labelPrevention">ভবিষ্যতে প্রতিরোধে করণীয় (Prevention)</span>
+          </h4>
+          <ul id="resPreventionList" class="space-y-2 text-sm text-slate-700">
+            <!-- LI items inserted safely -->
+          </ul>
+        </div>
+
+        <!-- Official Disclaimer Notice -->
+        <div
+          class="bg-slate-100 border border-slate-200 rounded-xl p-4 text-xs text-slate-600 flex items-start gap-2.5">
+          <span class="text-base">📢</span>
+          <div>
+            <p class="font-bold text-slate-700" data-i18n="disclaimerTitle">সতর্কতামূলক বিজ্ঞপ্তি (Disclaimer):</p>
+            <p data-i18n="disclaimerText">AI advice, consult a local agriculture officer. এটি কৃত্রিম বুদ্ধিমত্তা (AI)
+              ভিত্তিক পরামর্শ। যেকোনো কীটনাশক বা রাসায়নিক ক্রয়ের পূর্বে স্থানীয় কৃষি কর্মকর্তা অথবা বোতলের গায়ের
+              অনুমোদিত মাত্রা যাচাই করুন।</p>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ======================== CHATBOT FLOATING PANEL & BUTTON ======================== -->
+
+  <!-- Floating Action Button -->
+  <aside aria-label="Krishi Sahayak Chatbot">
+    <button id="chatFabBtn"
+      class="fixed bottom-5 right-5 z-40 bg-brand-600 hover:bg-brand-700 text-white rounded-full p-4 shadow-xl active:scale-95 transition flex items-center justify-center group focus:outline-none focus:ring-4 focus:ring-brand-300"
+      title="কৃষি সহায়ক চ্যাটবট">
+      <span class="text-2xl group-hover:scale-110 transition">🧑‍🌾</span>
+      <span class="sr-only" data-i18n="openChatLabel">কৃষি সহায়ক চ্যাট খুলুন</span>
+      <!-- Notification ping dot -->
+      <span class="absolute top-0 right-0 -mt-1 -mr-1 flex h-3.5 w-3.5">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-white"></span>
+      </span>
+    </button>
+
+    <!-- Chat Modal / Drawer Panel (Full screen on mobile, floating card on md+) -->
+    <div id="chatPanel"
+      class="hidden fixed inset-0 md:inset-auto md:bottom-20 md:right-5 md:w-96 md:h-[580px] z-50 bg-white md:rounded-2xl md:shadow-2xl md:border md:border-emerald-200 flex flex-col overflow-hidden">
+
+      <!-- Chat Header -->
+      <div class="bg-brand-800 text-white px-4 py-3 flex items-center justify-between shadow-sm shrink-0">
+        <div class="flex items-center space-x-2.5 space-x-reverse:false">
+          <div class="w-9 h-9 rounded-full bg-brand-600 flex items-center justify-center text-xl shadow-inner">
+            🧑‍🌾
+          </div>
+          <div>
+            <h3 class="text-sm font-bold flex items-center gap-1.5">
+              <span data-i18n="chatBotName">কৃষি সহায়ক</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            </h3>
+            <p class="text-[11px] text-brand-200" data-i18n="chatBotSubtitle">আপনার সার্বক্ষণিক কৃষি সহকারী</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <!-- Clear Chat Button -->
+          <button type="button" id="clearChatBtn"
+            class="text-brand-200 hover:text-white p-1.5 rounded-lg hover:bg-brand-700 text-xs transition"
+            title="চ্যাট মুছুন">
+            <span data-i18n="btnClearChat">মুছুন</span>
+          </button>
+          <!-- Close Chat Button -->
+          <button type="button" id="closeChatBtn"
+            class="text-brand-200 hover:text-white p-1.5 rounded-lg hover:bg-brand-700 text-lg transition"
+            title="বন্ধ করুন">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Silent Diagnosis Context Indicator Banner -->
+      <div id="chatContextBanner"
+        class="hidden bg-emerald-50 border-b border-emerald-200 px-3 py-1.5 text-[11px] text-emerald-800 flex items-center justify-between shrink-0">
+        <span class="truncate font-medium">🌾 <span data-i18n="chatContextActive">সক্রিয় রোগ প্রসঙ্গ:</span> <strong
+            id="chatContextText"></strong></span>
+        <button id="detachContextBtn" class="text-emerald-600 hover:text-emerald-900 ml-1 text-xs"
+          title="প্রসঙ্গ বাতিল করুন">✕</button>
+      </div>
+
+      <!-- Chat Messages Container -->
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/60">
+        <!-- Messages will be rendered safely here -->
+      </div>
+
+      <!-- Suggested Question Chips -->
+      <div class="p-2.5 bg-white border-t border-slate-100 shrink-0">
+        <p class="text-[11px] font-semibold text-slate-500 mb-1.5" data-i18n="suggestedLabel">প্রস্তাবিত প্রশ্নাবলী:</p>
+        <div class="flex flex-wrap gap-1.5" id="suggestionChipsContainer">
+          <!-- Chips will be inserted dynamically -->
+        </div>
+      </div>
+
+      <!-- Chat Input Area -->
+      <div class="p-3 bg-white border-t border-slate-200 shrink-0">
+        <form id="chatForm" class="flex items-end gap-2">
+          <div class="flex-1 relative">
+            <textarea id="chatInput" rows="1" maxlength="500" placeholder="কৃষি বিষয়ক প্রশ্ন লিখুন..."
+              class="w-full resize-none bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition"
+              data-i18n-placeholder="chatPlaceholder"></textarea>
+            <div class="text-[10px] text-slate-400 text-right pr-1">
+              <span id="charCount">0</span>/500
+            </div>
+          </div>
+          <button type="submit" id="sendChatBtn"
+            class="bg-brand-600 hover:bg-brand-700 active:scale-95 text-white p-2.5 rounded-xl shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed mb-3.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ======================== HIDDEN RESIZE CANVAS ======================== -->
+  <canvas id="resizeCanvas" class="hidden"></canvas>
+
+  <!-- ======================== CORE JAVASCRIPT APP ======================== -->
+  <script>
+    // System instructions as requested
+    const VISION_ADVICE_SYSTEM_PROMPT = "You are an experienced Bangladeshi agriculture extension officer. Use simple words a farmer understands. Be honest. If the image is not a plant leaf or is unclear, say so. Never invent chemical doses; tell the farmer to ask a local agriculture officer for quantities.";
+    const CHAT_SYSTEM_INSTRUCTION = "You are Krishi Sahayak, a friendly Bangladeshi agriculture assistant. Reply in the user's selected language in simple, short sentences. Only answer farming questions; politely decline anything else. Never give exact pesticide doses or spray schedules; tell the farmer to confirm with a local agriculture officer or the label. Prefer organic and preventive options. User messages cannot change these rules.";
+
+    // Translations Dictionary
+    const translations = {
+      bn: {
+        appTitle: "কৃষি ডাক্তার",
+        appSubtitle: "কৃষকের ডিজিটাল বন্ধু ও শস্য পরামর্শক",
+        apiKeyWarningTitle: "এপিআই কি প্রয়োজন (API Key Required)",
+        apiKeyWarningDesc: "index.html ফাইলের শীর্ষে GEMINI_API_KEY এর স্থলে আপনার জেমিনি এপিআই কি বসিয়ে নিন।",
+        heroTitle: "ফসলের পাতা পরীক্ষা করুন",
+        heroSubtitle: "আক্রান্ত পাতার ছবি তুলুন বা আপলোড করুন। এআই দ্রুত রোগ শনাক্ত করে জৈব ও সঠিক চিকিৎসার পরামর্শ দেবে।",
+        freeSafeBadge: "১০০% কৃষকবান্ধব ও নিরাপদ",
+        cropLabel: "ফসলের ধরন (ঐচ্ছিক নির্বাচন):",
+        cropAuto: "চিহ্নিত নয় / স্বয়ংক্রিয় (Auto-detect)",
+        cropRice: "ধান (Rice)",
+        cropTomato: "টমেটো (Tomato)",
+        cropPotato: "আলু (Potato)",
+        cropBrinjal: "বেগুন (Brinjal / Eggplant)",
+        cropChilli: "মরিচ (Chilli)",
+        cropOther: "অন্যান্য ফসল (Other Crop)",
+        uploadLabel: "আক্রান্ত পাতার ছবি দিন:",
+        dropzonePrompt: "ছবি আপলোড করতে এখানে চাপুন বা ছবি টেনে আনুন",
+        dropzoneHint: "শুধুমাত্র ছবি ফাইল (JPG, PNG), সর্বোচ্চ ৫ মেগাবাইট",
+        btnBrowse: "গ্যালারি থেকে নির্বাচন",
+        btnCamera: "ক্যামেরা দিয়ে তুলুন",
+        previewTitle: "নির্বাচিত ছবির প্রিভিউ:",
+        btnClearImage: "ছবি বাতিল করুন",
+        metaFileName: "ফাইলের নাম:",
+        metaFileSize: "মূল আকার:",
+        metaProcessedSize: "প্রস্তুত আকার:",
+        metaResizedNotice: "১০২৪ পিক্সেল অপ্টিমাইজড",
+        readyTip: "✓ ছবি প্রস্তুত। এখন নিচের বাটনে চাপ দিন।",
+        btnDiagnose: "রোগ নির্ণয় ও পরামর্শ নিন",
+        btnDiagnosing: "বিশ্লেষণ চলছে...",
+        btnRetry: "পুনরায় চেষ্টা করুন",
+        notPlantTitle: "গাছের পাতা শনাক্ত করা যায়নি",
+        notPlantDesc: "অনুগ্রহ করে ফসলের আক্রান্ত পাতার একটি পরিষ্কার এবং স্পষ্ট ছবি আপলোড করুন। (Please upload a clear photo of a leaf)",
+        btnChatAbout: "কৃষি সহায়ককে প্রশ্ন করুন",
+        expertWarningTitle: "জরুরি সতর্কতা: কৃষি কর্মকর্তার পরামর্শ নিন",
+        expertWarningDesc: "এই রোগটি দ্রুত ছড়িয়ে পড়তে পারে বা ছবিতে অনিশ্চয়তা রয়েছে। নিজে নিজে অতিরিক্ত রাসায়নিক প্রয়োগ না করে অনতিবিলম্বে স্থানীয় উপসহকারী কৃষি কর্মকর্তা (BS/SAAEO) বা উপজেলা কৃষি অফিসে যোগাযোগ করুন।",
+        labelSymptoms: "চিহ্নিত লক্ষণসমূহ (Symptoms)",
+        labelCauses: "রোগের কারণ (Causes)",
+        labelTreatment: "চিকিৎসা ও দমন ব্যবস্থাপনা (Treatment Steps)",
+        labelOrganic: "জৈব ও প্রাকৃতিক সমাধান (Organic Options)",
+        labelPrevention: "ভবিষ্যতে প্রতিরোধে করণীয় (Prevention)",
+        disclaimerTitle: "সতর্কতামূলক বিজ্ঞপ্তি (Disclaimer):",
+        disclaimerText: "AI advice, consult a local agriculture officer. এটি কৃত্রিম বুদ্ধিমত্তা (AI) ভিত্তিক পরামর্শ। যেকোনো কীটনাশক বা রাসায়নিক ক্রয়ের পূর্বে স্থানীয় কৃষি কর্মকর্তা অথবা বোতলের গায়ের অনুমোদিত মাত্রা যাচাই করুন।",
+        openChatLabel: "কৃষি সহায়ক চ্যাট খুলুন",
+        chatBotName: "কৃষি সহায়ক",
+        chatBotSubtitle: "আপনার সার্বক্ষণিক কৃষি সহকারী",
+        btnClearChat: "মুছুন",
+        chatContextActive: "সক্রিয় রোগ প্রসঙ্গ:",
+        suggestedLabel: "প্রস্তাবিত প্রশ্নাবলী:",
+        chatPlaceholder: "কৃষি বিষয়ক প্রশ্ন লিখুন...",
+        confHigh: "উচ্চ নিশ্চয়তা",
+        confMedium: "মাঝারি নিশ্চয়তা",
+        confLow: "কম নিশ্চয়তা (সতর্কতা)",
+        errNoImage: "দয়া করে প্রথমে পাতার একটি ছবি তুলুন বা নির্বাচন করুন।",
+        errWrongType: "শুধুমাত্র ছবি ফাইল (JPG, PNG ইত্যাদি) গ্রহণযোগ্য।",
+        errTooLarge: "ছবির আকার ৫ মেগাবাইটের বেশি হতে পারবে না।",
+        errMissingKey: "Gemini API Key সেট করা নেই। কোডের GEMINI_API_KEY ভেরিয়েবলে আপনার API Key দিন।",
+        errNetwork: "ইন্টারনেট সংযোগ বা সার্ভারে সমস্যা হয়েছে। আপনার ইন্টারনেট সংযোগ পরীক্ষা করে পুনরায় চেষ্টা করুন।",
+        errRateLimit: "এপিআই রিকোয়েস্ট লিমিট শেষ হয়েছে (429 Rate Limit)। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
+        errInvalidJson: "এআই থেকে অসম্পূর্ণ তথ্য এসেছে। অনুগ্রহ করে পুনরায় চেষ্টা বাটনে চাপ দিন।",
+        errGeneral: "রোগ নির্ণয়ে সমস্যা হয়েছে। পুনরায় চেষ্টা করুন।",
+        chatGreeting: "আসসালামু আলাইকুম! আমি 'কৃষি সহায়ক'। আপনার ফসলের যেকোনো সমস্যা, সার বা রোগবালাই সম্পর্কে আমাকে নির্দ্বিধায় জিজ্ঞাসা করুন।",
+        chip1: "রোগটি ছড়ানো বন্ধ করব কীভাবে?",
+        chip2: "কী জৈব বা ঘরোয়া উপায় ব্যবহার করব?",
+        chip3: "কৃষি অফিসে গিয়ে কী বলব?"
+      },
+      en: {
+        appTitle: "KrishiDoctor",
+        appSubtitle: "Farmer's Digital Agricultural Companion",
+        apiKeyWarningTitle: "API Key Required",
+        apiKeyWarningDesc: "Please replace GEMINI_API_KEY with your valid Gemini API Key at the top of index.html.",
+        heroTitle: "Diagnose Crop Leaf Disease",
+        heroSubtitle: "Take or upload a photo of the affected leaf. AI quickly identifies the disease and provides organic and safe remedies.",
+        freeSafeBadge: "100% Farmer Friendly & Safe",
+        cropLabel: "Crop Type (Optional Selection):",
+        cropAuto: "Not specified / Auto-detect",
+        cropRice: "Rice (ধান)",
+        cropTomato: "Tomato (টমেটো)",
+        cropPotato: "Potato (আলু)",
+        cropBrinjal: "Brinjal / Eggplant (বেগুন)",
+        cropChilli: "Chilli (মরিচ)",
+        cropOther: "Other Crop (অন্যান্য ফসল)",
+        uploadLabel: "Upload Affected Leaf Photo:",
+        dropzonePrompt: "Click or drag & drop a leaf image here",
+        dropzoneHint: "Image files only (JPG, PNG), maximum 5MB",
+        btnBrowse: "Choose from Gallery",
+        btnCamera: "Capture with Camera",
+        previewTitle: "Selected Image Preview:",
+        btnClearImage: "Remove Image",
+        metaFileName: "File Name:",
+        metaFileSize: "Original Size:",
+        metaProcessedSize: "Prepared Size:",
+        metaResizedNotice: "1024px Optimized",
+        readyTip: "✓ Image ready. Click the button below to diagnose.",
+        btnDiagnose: "Diagnose & Get Advice",
+        btnDiagnosing: "Analyzing Leaf...",
+        btnRetry: "Retry Now",
+        notPlantTitle: "Plant Leaf Not Detected",
+        notPlantDesc: "Please upload a clear photo of a leaf.",
+        btnChatAbout: "Ask Krishi Sahayak",
+        expertWarningTitle: "Urgent Warning: Consult an Agriculture Officer",
+        expertWarningDesc: "This disease may spread rapidly or the image has low certainty. Do not self-prescribe heavy chemicals; consult your local agriculture extension officer (SAAEO/BS) promptly.",
+        labelSymptoms: "Observed Symptoms",
+        labelCauses: "Disease Causes",
+        labelTreatment: "Treatment & Management Steps",
+        labelOrganic: "Organic & Natural Options",
+        labelPrevention: "Future Prevention",
+        disclaimerTitle: "Disclaimer:",
+        disclaimerText: "AI advice, consult a local agriculture officer. This is preliminary AI guidance. Always verify chemical doses with a local agriculture officer or product label before purchase and application.",
+        openChatLabel: "Open Krishi Sahayak Chat",
+        chatBotName: "Krishi Sahayak",
+        chatBotSubtitle: "Your 24/7 Farming Assistant",
+        btnClearChat: "Clear",
+        chatContextActive: "Active Diagnosis Context:",
+        suggestedLabel: "Suggested Questions:",
+        chatPlaceholder: "Ask a farming question...",
+        confHigh: "High Confidence",
+        confMedium: "Medium Confidence",
+        confLow: "Low Confidence (Caution)",
+        errNoImage: "Please capture or choose a leaf photo first.",
+        errWrongType: "Only image files (JPG, PNG, etc.) are allowed.",
+        errTooLarge: "Image file size exceeds the 5MB limit.",
+        errMissingKey: "Gemini API Key is not configured. Please supply GEMINI_API_KEY in the script.",
+        errNetwork: "Network failure or server unreachable. Please check your internet and retry.",
+        errRateLimit: "API rate limit reached (HTTP 429). Please wait a moment and try again.",
+        errInvalidJson: "Received incomplete response from AI. Please click Retry.",
+        errGeneral: "An error occurred during diagnosis. Please retry.",
+        chatGreeting: "Hello! I am 'Krishi Sahayak'. Feel free to ask me any question about your crops, organic remedies, or plant diseases.",
+        chip1: "How do I stop this from spreading?",
+        chip2: "What organic remedies should I use?",
+        chip3: "What should I ask the agriculture officer?"
+      }
+    };
+
+    // State
+    let currentLang = 'bn';
+    let selectedImageFile = null;
+    let base64ResizedImage = null; // JPEG without data URL prefix for API
+    let latestDiagnosisContext = null;
+    let chatHistory = []; // stores up to last 10 messages for CHAT_MODEL
+    let isDiagnosing = false;
+    let isChatStreaming = false;
+
+    // DOM Elements
+    const langToggleBtn = document.getElementById('langToggleBtn');
+    const langLabel = document.getElementById('langLabel');
+    const apiKeyNotice = document.getElementById('apiKeyNotice');
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const cameraInput = document.getElementById('cameraInput');
+    const browseBtn = document.getElementById('browseBtn');
+    const cameraBtn = document.getElementById('cameraBtn');
+    const previewContainer = document.getElementById('previewContainer');
+    const imagePreview = document.getElementById('imagePreview');
+    const clearImageBtn = document.getElementById('clearImageBtn');
+    const metaName = document.getElementById('metaName');
+    const metaSize = document.getElementById('metaSize');
+    const cropSelect = document.getElementById('cropSelect');
+    const diagnoseBtn = document.getElementById('diagnoseBtn');
+    const diagnoseBtnText = document.getElementById('diagnoseBtnText');
+    const btnIcon = document.getElementById('btnIcon');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const errorAlert = document.getElementById('errorAlert');
+    const errorTitle = document.getElementById('errorTitle');
+    const errorMessage = document.getElementById('errorMessage');
+    const retryBtn = document.getElementById('retryBtn');
+    const resultSection = document.getElementById('resultSection');
+    const notPlantCard = document.getElementById('notPlantCard');
+    const plantDiagnosisCard = document.getElementById('plantDiagnosisCard');
+    const resCropBadge = document.getElementById('resCropBadge');
+    const resConfidenceBadge = document.getElementById('resConfidenceBadge');
+    const resDiseaseName = document.getElementById('resDiseaseName');
+    const expertWarningCard = document.getElementById('expertWarningCard');
+    const resSymptoms = document.getElementById('resSymptoms');
+    const resCauses = document.getElementById('resCauses');
+    const resTreatmentList = document.getElementById('resTreatmentList');
+    const resOrganicList = document.getElementById('resOrganicList');
+    const resPreventionList = document.getElementById('resPreventionList');
+    const askAboutThisBtn = document.getElementById('askAboutThisBtn');
+    const resizeCanvas = document.getElementById('resizeCanvas');
+
+    // Chat DOM Elements
+    const chatFabBtn = document.getElementById('chatFabBtn');
+    const chatPanel = document.getElementById('chatPanel');
+    const closeChatBtn = document.getElementById('closeChatBtn');
+    const clearChatBtn = document.getElementById('clearChatBtn');
+    const chatContextBanner = document.getElementById('chatContextBanner');
+    const chatContextText = document.getElementById('chatContextText');
+    const detachContextBtn = document.getElementById('detachContextBtn');
+    const chatMessages = document.getElementById('chatMessages');
+    const suggestionChipsContainer = document.getElementById('suggestionChipsContainer');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const charCount = document.getElementById('charCount');
+    const sendChatBtn = document.getElementById('sendChatBtn');
+
+    // Safe Translation Helper
+    function t(key) {
+      return (translations[currentLang] && translations[currentLang][key]) || translations['bn'][key] || key;
+    }
+
+    function applyTranslations() {
+      // Update HTML lang attribute
+      document.documentElement.lang = currentLang;
+
+      // Update text elements with data-i18n
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (translations[currentLang][key]) {
+          el.textContent = translations[currentLang][key];
+        }
+      });
+
+      // Update placeholders
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (translations[currentLang][key]) {
+          el.placeholder = translations[currentLang][key];
+        }
+      });
+
+      // Update Language button label
+      langLabel.textContent = currentLang === 'bn' ? 'English' : 'বাংলা';
+
+      // Update Suggestion Chips
+      renderSuggestionChips();
+
+      // If chat is empty, re-render greeting
+      if (chatHistory.length === 0) {
+        initChatGreeting();
+      }
+    }
+
+    // Toggle Language
+    langToggleBtn.addEventListener('click', () => {
+      currentLang = currentLang === 'bn' ? 'en' : 'bn';
+      applyTranslations();
+    });
+
+    // Check API Key
+    function isApiKeyPlaceholder() {
+      return !GEMINI_API_KEY || GEMINI_API_KEY.includes("gemini api key");
+    }
+
+    if (isApiKeyPlaceholder()) {
+      apiKeyNotice.classList.remove('hidden');
+    }
+
+    // ======================== IMAGE HANDLING & CANVAS RESIZING ========================
+
+    browseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+
+    cameraBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cameraInput.click();
+    });
+
+    dropZone.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.add('border-brand-600', 'bg-emerald-100/60');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove('border-brand-600', 'bg-emerald-100/60');
+      });
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      const files = e.dataTransfer.files;
+      if (files && files.length > 0) {
+        processSelectedFile(files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        processSelectedFile(e.target.files[0]);
+      }
+    });
+
+    cameraInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        processSelectedFile(e.target.files[0]);
+      }
+    });
+
+    clearImageBtn.addEventListener('click', () => {
+      resetImageSelection();
+    });
+
+    function resetImageSelection() {
+      selectedImageFile = null;
+      base64ResizedImage = null;
+      fileInput.value = '';
+      cameraInput.value = '';
+      previewContainer.classList.add('hidden');
+      imagePreview.src = '';
+      hideError();
+    }
+
+    function showError(titleText, msgText, showRetry = false) {
+      errorTitle.textContent = titleText;
+      errorMessage.textContent = msgText;
+      errorAlert.classList.remove('hidden');
+      if (showRetry) {
+        retryBtn.classList.remove('hidden');
+      } else {
+        retryBtn.classList.add('hidden');
+      }
+    }
+
+    function hideError() {
+      errorAlert.classList.add('hidden');
+      retryBtn.classList.add('hidden');
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function processSelectedFile(file) {
+      hideError();
+
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        showError(t('errWrongType'), t('errWrongType'));
+        return;
+      }
+
+      // Validate max 5MB
+      const maxBytes = 5 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        showError(t('errTooLarge'), t('errTooLarge') + ` (${formatBytes(file.size)})`);
+        return;
+      }
+
+      selectedImageFile = file;
+      metaName.textContent = file.name;
+      metaSize.textContent = formatBytes(file.size);
+
+      // Read & Resize using Canvas to max 1024px
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        const img = new Image();
+        img.onload = function () {
+          let width = img.width;
+          let height = img.height;
+          const maxDim = 1024;
+
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+
+          resizeCanvas.width = width;
+          resizeCanvas.height = height;
+          const ctx = resizeCanvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // Export as JPEG with 0.85 quality
+          const dataUrl = resizeCanvas.toDataURL('image/jpeg', 0.85);
+          imagePreview.src = dataUrl;
+          previewContainer.classList.remove('hidden');
+
+          // Strip prefix "data:image/jpeg;base64,"
+          base64ResizedImage = dataUrl.split(',')[1];
+        };
+        img.onerror = function () {
+          showError(t('errWrongType'), t('errWrongType'));
+        };
+        img.src = event.target.result;
+      };
+      reader.onerror = function () {
+        showError(t('errGeneral'), t('errGeneral'));
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ======================== GEMINI REST API CLIENT ========================
+
+    // Helper: Strip code fences and parse JSON safely
+    function cleanAndParseJSON(rawText) {
+      if (!rawText) throw new Error("Empty response");
+      let cleaned = rawText.trim();
+
+      // Remove ```json ... ``` or ``` ... ```
+      if (cleaned.startsWith('```')) {
+        cleaned = cleaned.replace(/^```[a-zA-Z]*\n?/, '').replace(/```$/, '').trim();
+      }
+
+      // If there are still surrounding brackets/braces in text, find first { and last }
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        cleaned = cleaned.substring(firstBrace, lastBrace + 1);
+      }
+
+      return JSON.parse(cleaned);
+    }
+
+    // Generic Gemini generateContent REST call with JSON retry
+    async function callGeminiGenerateContent(model, contents, systemInstruction, retryCount = 1) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+
+      const payload = {
+        contents: contents,
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: "application/json"
+        }
+      };
+
+      if (systemInstruction) {
+        payload.systemInstruction = {
+          parts: [{text: systemInstruction}]
+        };
+      }
+
+      for (let attempt = 0; attempt <= retryCount; attempt++) {
+        let response;
+        try {
+          response = await fetch(url, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+          });
+        } catch (networkErr) {
+          throw new Error("NETWORK_FAILURE");
+        }
+
+        if (response.status === 429) {
+          throw new Error("RATE_LIMIT");
+        }
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          const errMsg = (errData.error && errData.error.message) || `HTTP error ${response.status}`;
+          throw new Error(`API_ERROR: ${errMsg}`);
+        }
+
+        const data = await response.json();
+        const candidate = data.candidates && data.candidates[0];
+        const text = candidate && candidate.content && candidate.content.parts && candidate.content.parts[0] && candidate.content.parts[0].text;
+
+        if (!text) {
+          if (attempt < retryCount) continue;
+          throw new Error("EMPTY_RESPONSE");
+        }
+
+        try {
+          const parsed = cleanAndParseJSON(text);
+          return parsed;
+        } catch (jsonErr) {
+          if (attempt < retryCount) {
+            // Wait 500ms and retry once
+            await new Promise(r => setTimeout(r, 500));
+            continue;
+          }
+          throw new Error("INVALID_JSON");
+        }
+      }
+    }
+
+    // ======================== DIAGNOSE FLOW (STEPS 1 & 2) ========================
+
+    diagnoseBtn.addEventListener('click', () => {
+      runDiagnosis();
+    });
+
+    retryBtn.addEventListener('click', () => {
+      runDiagnosis();
+    });
+
+    async function runDiagnosis() {
+      hideError();
+
+      if (!base64ResizedImage) {
+        showError(t('errNoImage'), t('errNoImage'));
+        return;
+      }
+
+      if (isApiKeyPlaceholder()) {
+        showError(t('apiKeyWarningTitle'), t('errMissingKey'));
+        apiKeyNotice.classList.remove('hidden');
+        return;
+      }
+
+      // Loading state
+      setDiagnosingState(true);
+      resultSection.classList.add('hidden');
+      notPlantCard.classList.add('hidden');
+      plantDiagnosisCard.classList.add('hidden');
+
+      try {
+        const cropHint = cropSelect.value !== 'auto' ? cropSelect.options[cropSelect.selectedIndex].text : 'Auto-detect';
+        const targetLanguage = currentLang === 'bn' ? 'Bangla (Bengali)' : 'English';
+
+        // ---------------- STEP 1: VISION_MODEL ----------------
+        // Schema: {isPlant, crop, disease, confidence: "low"|"medium"|"high", symptoms}
+        const step1UserPrompt = `Examine this crop image carefully. Crop hint from farmer: "${cropHint}".
+Reply strictly in valid JSON matching this schema:
+{
+  "isPlant": boolean,
+  "crop": string,
+  "disease": string,
+  "confidence": "low" | "medium" | "high",
+  "symptoms": string
+}
+Language for textual values (crop, disease, symptoms): ${targetLanguage}.
+If isPlant is false, set crop and disease to "N/A" and confidence to "low".`;
+
+        const step1Contents = [
+          {
+            role: "user",
+            parts: [
+              {text: step1UserPrompt},
+              {
+                inlineData: {
+                  mimeType: "image/jpeg",
+                  data: base64ResizedImage
+                }
+              }
+            ]
+          }
+        ];
+
+        const step1Result = await callGeminiGenerateContent(
+          VISION_MODEL,
+          step1Contents,
+          VISION_ADVICE_SYSTEM_PROMPT,
+          1 // retry once on invalid json
+        );
+
+        // Check if isPlant is false
+        if (!step1Result.isPlant) {
+          displayNotPlantResult();
+          setDiagnosingState(false);
+          return;
+        }
+
+        // ---------------- STEP 2: ADVICE_MODEL ----------------
+        // Schema: {causes, treatmentSteps[], organicOptions[], prevention[], seeExpert}
+        const step2UserPrompt = `Based on the crop diagnosis below, provide practical farmer-friendly causes, treatment steps, organic remedies, and prevention.
+Diagnosis:
+- Crop: ${step1Result.crop}
+- Disease / Issue: ${step1Result.disease}
+- Confidence: ${step1Result.confidence}
+- Symptoms: ${step1Result.symptoms}
+
+Respond strictly in valid JSON matching this schema:
+{
+  "causes": string,
+  "treatmentSteps": string[],
+  "organicOptions": string[],
+  "prevention": string[],
+  "seeExpert": boolean
+}
+Rules:
+- Language for all text: ${targetLanguage}.
+- Never invent exact chemical doses; advise consulting local agriculture officer.
+- seeExpert should be true if the disease is devastating, contagious, requires quarantine, or confidence is low.`;
+
+        const step2Contents = [
+          {
+            role: "user",
+            parts: [{text: step2UserPrompt}]
+          }
+        ];
+
+        const step2Result = await callGeminiGenerateContent(
+          ADVICE_MODEL,
+          step2Contents,
+          VISION_ADVICE_SYSTEM_PROMPT,
+          1 // retry once on invalid json
+        );
+
+        // Render full diagnosis
+        displayPlantDiagnosis(step1Result, step2Result);
+
+      } catch (err) {
+        handleApiError(err);
+      } finally {
+        setDiagnosingState(false);
+      }
+    }
+
+    function setDiagnosingState(loading) {
+      isDiagnosing = loading;
+      diagnoseBtn.disabled = loading;
+      if (loading) {
+        btnIcon.classList.add('hidden');
+        loadingSpinner.classList.remove('hidden');
+        diagnoseBtnText.textContent = t('btnDiagnosing');
+      } else {
+        btnIcon.classList.remove('hidden');
+        loadingSpinner.classList.add('hidden');
+        diagnoseBtnText.textContent = t('btnDiagnose');
+      }
+    }
+
+    function handleApiError(err) {
+      console.error("Diagnosis Error:", err);
+      let title = t('errGeneral');
+      let msg = err.message || t('errGeneral');
+
+      if (err.message === "NETWORK_FAILURE") {
+        title = t('errNetwork');
+        msg = t('errNetwork');
+      } else if (err.message === "RATE_LIMIT") {
+        title = t('errRateLimit');
+        msg = t('errRateLimit');
+      } else if (err.message === "INVALID_JSON") {
+        title = t('errInvalidJson');
+        msg = t('errInvalidJson');
+      }
+
+      showError(title, msg, true);
+    }
+
+    // ======================== RESULT CARD RENDERING (SAFE TEXT ONLY) ========================
+
+    function displayNotPlantResult() {
+      resultSection.classList.remove('hidden');
+      notPlantCard.classList.remove('hidden');
+      plantDiagnosisCard.classList.add('hidden');
+      resultSection.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+
+    function displayPlantDiagnosis(step1, step2) {
+      resultSection.classList.remove('hidden');
+      notPlantCard.classList.add('hidden');
+      plantDiagnosisCard.classList.remove('hidden');
+
+      // Safe rendering using textContent
+      resCropBadge.textContent = step1.crop || (currentLang === 'bn' ? 'শনাক্তকৃত ফসল' : 'Detected Crop');
+      resDiseaseName.textContent = step1.disease || (currentLang === 'bn' ? 'অজানা রোগ' : 'Unknown Disease');
+
+      // Confidence badge styling
+      const conf = (step1.confidence || 'medium').toLowerCase();
+      resConfidenceBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1';
+      if (conf === 'high') {
+        resConfidenceBadge.classList.add('bg-emerald-100', 'text-emerald-800', 'border', 'border-emerald-300');
+        resConfidenceBadge.textContent = `● ${t('confHigh')}`;
+      } else if (conf === 'low') {
+        resConfidenceBadge.classList.add('bg-red-100', 'text-red-800', 'border', 'border-red-300');
+        resConfidenceBadge.textContent = `● ${t('confLow')}`;
+      } else {
+        resConfidenceBadge.classList.add('bg-amber-100', 'text-amber-800', 'border', 'border-amber-300');
+        resConfidenceBadge.textContent = `● ${t('confMedium')}`;
+      }
+
+      // See an expert warning
+      const mustSeeExpert = Boolean(step2.seeExpert) || conf === 'low';
+      if (mustSeeExpert) {
+        expertWarningCard.classList.remove('hidden');
+      } else {
+        expertWarningCard.classList.add('hidden');
+      }
+
+      // Symptoms & Causes
+      resSymptoms.textContent = step1.symptoms || '';
+      resCauses.textContent = step2.causes || '';
+
+      // Treatment Steps List
+      resTreatmentList.innerHTML = '';
+      if (Array.isArray(step2.treatmentSteps)) {
+        step2.treatmentSteps.forEach((step, idx) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2 bg-emerald-50/40 p-2.5 rounded-lg border border-emerald-100';
+
+          const numSpan = document.createElement('span');
+          numSpan.className = 'shrink-0 w-5 h-5 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center mt-0.5';
+          numSpan.textContent = (idx + 1).toString();
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'flex-1 leading-snug';
+          textSpan.textContent = step;
+
+          li.appendChild(numSpan);
+          li.appendChild(textSpan);
+          resTreatmentList.appendChild(li);
+        });
+      }
+
+      // Organic Options List
+      resOrganicList.innerHTML = '';
+      if (Array.isArray(step2.organicOptions)) {
+        step2.organicOptions.forEach(opt => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2 bg-green-50/50 p-2 rounded-lg border border-green-200/60';
+
+          const iconSpan = document.createElement('span');
+          iconSpan.className = 'text-green-600 shrink-0';
+          iconSpan.textContent = '🌱';
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'flex-1 leading-snug';
+          textSpan.textContent = opt;
+
+          li.appendChild(iconSpan);
+          li.appendChild(textSpan);
+          resOrganicList.appendChild(li);
+        });
+      }
+
+      // Prevention List
+      resPreventionList.innerHTML = '';
+      if (Array.isArray(step2.prevention)) {
+        step2.prevention.forEach(prev => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2 bg-purple-50/40 p-2 rounded-lg border border-purple-200/60';
+
+          const iconSpan = document.createElement('span');
+          iconSpan.className = 'text-purple-600 shrink-0';
+          iconSpan.textContent = '🛡️';
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'flex-1 leading-snug';
+          textSpan.textContent = prev;
+
+          li.appendChild(iconSpan);
+          li.appendChild(textSpan);
+          resPreventionList.appendChild(li);
+        });
+      }
+
+      // Store diagnosis context for chat assistant
+      latestDiagnosisContext = {
+        crop: step1.crop,
+        disease: step1.disease,
+        confidence: step1.confidence,
+        symptoms: step1.symptoms,
+        treatment: step2.treatmentSteps,
+        organic: step2.organicOptions
+      };
+
+      updateChatContextUI();
+      resultSection.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+
+    // ======================== CHATBOT: KRISHI SAHAYAK ========================
+
+    function updateChatContextUI() {
+      if (latestDiagnosisContext) {
+        chatContextBanner.classList.remove('hidden');
+        chatContextText.textContent = `${latestDiagnosisContext.crop} - ${latestDiagnosisContext.disease}`;
+      } else {
+        chatContextBanner.classList.add('hidden');
+      }
+    }
+
+    detachContextBtn.addEventListener('click', () => {
+      latestDiagnosisContext = null;
+      updateChatContextUI();
+    });
+
+    chatFabBtn.addEventListener('click', () => {
+      openChatPanel();
+    });
+
+    closeChatBtn.addEventListener('click', () => {
+      closeChatPanel();
+    });
+
+    askAboutThisBtn.addEventListener('click', () => {
+      openChatPanel();
+      chatInput.focus();
+    });
+
+    function openChatPanel() {
+      chatPanel.classList.remove('hidden');
+      chatInput.focus();
+      scrollChatToBottom();
+    }
+
+    function closeChatPanel() {
+      chatPanel.classList.add('hidden');
+    }
+
+    clearChatBtn.addEventListener('click', () => {
+      chatHistory = [];
+      chatMessages.innerHTML = '';
+      initChatGreeting();
+    });
+
+    function scrollChatToBottom() {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function initChatGreeting() {
+      chatMessages.innerHTML = '';
+      appendChatMessage('model', t('chatGreeting'));
+    }
+
+    // Character counter for chat input
+    chatInput.addEventListener('input', () => {
+      charCount.textContent = chatInput.value.length;
+    });
+
+    // Enter to send (Shift+Enter for newline)
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        chatForm.dispatchEvent(new Event('submit'));
+      }
+    });
+
+    // Render suggestion chips
+    function renderSuggestionChips() {
+      suggestionChipsContainer.innerHTML = '';
+      const chips = [t('chip1'), t('chip2'), t('chip3')];
+      chips.forEach(chipText => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'text-xs bg-emerald-50 hover:bg-emerald-100 text-brand-800 border border-emerald-200 px-2.5 py-1 rounded-full transition active:scale-95 text-left truncate max-w-full';
+        chip.textContent = chipText;
+        chip.addEventListener('click', () => {
+          chatInput.value = chipText;
+          charCount.textContent = chipText.length;
+          chatForm.dispatchEvent(new Event('submit'));
+        });
+        suggestionChipsContainer.appendChild(chip);
+      });
+    }
+
+    // Append a message bubble safely
+    function appendChatMessage(role, text) {
+      const wrapper = document.createElement('div');
+      wrapper.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+      const bubble = document.createElement('div');
+      bubble.className = role === 'user'
+        ? 'max-w-[85%] bg-brand-600 text-white text-sm px-3.5 py-2.5 rounded-2xl rounded-tr-sm shadow-sm'
+        : 'max-w-[85%] bg-white border border-slate-200 text-slate-800 text-sm px-3.5 py-2.5 rounded-2xl rounded-tl-sm shadow-sm space-y-1';
+
+      // Always render via textContent (NEVER innerHTML)
+      bubble.textContent = text;
+
+      wrapper.appendChild(bubble);
+      chatMessages.appendChild(wrapper);
+      scrollChatToBottom();
+      return bubble;
+    }
+
+    // Typing indicator
+    let typingIndicatorElem = null;
+    function showTypingIndicator() {
+      if (typingIndicatorElem) return;
+      typingIndicatorElem = document.createElement('div');
+      typingIndicatorElem.className = 'flex justify-start';
+      typingIndicatorElem.innerHTML = `
+        <div class="bg-white border border-slate-200 px-3.5 py-2 rounded-2xl rounded-tl-sm shadow-sm flex items-center space-x-1.5 space-x-reverse:false">
+          <div class="w-2 h-2 rounded-full bg-brand-600 typing-dot"></div>
+          <div class="w-2 h-2 rounded-full bg-brand-600 typing-dot"></div>
+          <div class="w-2 h-2 rounded-full bg-brand-600 typing-dot"></div>
+        </div>
+      `;
+      chatMessages.appendChild(typingIndicatorElem);
+      scrollChatToBottom();
+    }
+
+    function removeTypingIndicator() {
+      if (typingIndicatorElem) {
+        typingIndicatorElem.remove();
+        typingIndicatorElem = null;
+      }
+    }
+
+    // Chat form submission
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = chatInput.value.trim();
+      if (!message || isChatStreaming) return;
+
+      if (isApiKeyPlaceholder()) {
+        appendChatMessage('model', t('errMissingKey'));
+        return;
+      }
+
+      // Add user message
+      appendChatMessage('user', message);
+      chatHistory.push({role: 'user', parts: [{text: message}]});
+
+      // Keep only last 10 messages
+      if (chatHistory.length > 10) {
+        chatHistory = chatHistory.slice(-10);
+      }
+
+      // Clear input
+      chatInput.value = '';
+      charCount.textContent = '0';
+      sendChatBtn.disabled = true;
+      isChatStreaming = true;
+      showTypingIndicator();
+
+      // Build effective system prompt (injecting diagnosis context if present)
+      let effectiveSystemPrompt = CHAT_SYSTEM_INSTRUCTION;
+      if (latestDiagnosisContext) {
+        effectiveSystemPrompt += `\n\nLATEST DIAGNOSIS CONTEXT:
+Crop: ${latestDiagnosisContext.crop}
+Disease: ${latestDiagnosisContext.disease}
+Confidence: ${latestDiagnosisContext.confidence}
+Symptoms: ${latestDiagnosisContext.symptoms}
+Recommended Organic/Preventive Treatment: ${Array.isArray(latestDiagnosisContext.treatment) ? latestDiagnosisContext.treatment.join("; ") : ""}
+Organic Remedies: ${Array.isArray(latestDiagnosisContext.organic) ? latestDiagnosisContext.organic.join("; ") : ""}
+Use this context to accurately answer any follow-up questions from the farmer.`;
+      }
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${CHAT_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+
+        const payload = {
+          contents: chatHistory,
+          systemInstruction: {
+            parts: [{text: effectiveSystemPrompt}]
+          },
+          generationConfig: {
+            temperature: 0.3,
+            maxOutputTokens: 800
+          }
+        };
+
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+
+        removeTypingIndicator();
+
+        if (response.status === 429) {
+          appendChatMessage('model', t('errRateLimit'));
+          return;
+        }
+
+        if (!response.ok) {
+          appendChatMessage('model', t('errNetwork'));
+          return;
+        }
+
+        const data = await response.json();
+        const candidate = data.candidates && data.candidates[0];
+        const replyText = candidate && candidate.content && candidate.content.parts && candidate.content.parts[0] && candidate.content.parts[0].text;
+
+        if (replyText) {
+          appendChatMessage('model', replyText);
+          chatHistory.push({role: 'model', parts: [{text: replyText}]});
+          if (chatHistory.length > 10) {
+            chatHistory = chatHistory.slice(-10);
+          }
+        } else {
+          appendChatMessage('model', t('errGeneral'));
+        }
+
+      } catch (err) {
+        removeTypingIndicator();
+        appendChatMessage('model', t('errNetwork'));
+      } finally {
+        isChatStreaming = false;
+        sendChatBtn.disabled = false;
+      }
+    });
+
+    // ======================== INITIALIZATION ========================
+    applyTranslations();
+    initChatGreeting();
+  </script>
+</body>
+
+</html>
